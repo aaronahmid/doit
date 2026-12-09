@@ -1,49 +1,52 @@
-/*
-Copyright © 2025 NAME HERE <EMAIL ADDRESS>
-
-*/
 package cmd
 
 import (
 	"fmt"
 	"os"
+	"path/filepath"
+	"sort"
+	"strconv"
 
 	"github.com/spf13/cobra"
 )
 
+var dataFile string
 
-
-// rootCmd represents the base command when called without any subcommands
 var rootCmd = &cobra.Command{
-	Use:   "doit",
-	Short: "A simple todo app",
-	Long: `helps get more done in less time.
-	Complete documentation is available at`,
-	// Uncomment the following line if your bare application
-	// has an action associated with it:
-	// Run: func(cmd *cobra.Command, args []string) { },
+	Use:          "doit",
+	Short:        "A simple todo app",
+	Long:         `doit helps you get more done in less time.`,
+	SilenceUsage: true,
 }
 
-// Execute adds all child commands to the root command and sets flags appropriately.
-// This is called by main.main(). It only needs to happen once to the rootCmd.
 func Execute() {
-	err := rootCmd.Execute()
-	if err != nil {
-		fmt.Println(err)
-		os.Exit(-1)
+	if err := rootCmd.Execute(); err != nil {
+		os.Exit(1)
 	}
 }
 
 func init() {
-	// Here you will define your flags and configuration settings.
-	// Cobra supports persistent flags, which, if defined here,
-	// will be global for your application.
-
-	// rootCmd.PersistentFlags().StringVar(&cfgFile, "config", "", "config file (default is $HOME/.doit.yaml)")
-
-	// Cobra also supports local flags, which will only run
-	// when this action is called directly.
-	rootCmd.Flags().BoolP("toggle", "t", false, "Help message for toggle")
+	home, err := os.UserHomeDir()
+	if err != nil {
+		home = "."
+	}
+	rootCmd.PersistentFlags().StringVar(&dataFile, "datafile",
+		filepath.Join(home, ".doit.json"), "file to store todo items in")
 }
 
-
+func parseItemNumbers(args []string) ([]int, error) {
+	seen := map[int]bool{}
+	var nums []int
+	for _, a := range args {
+		n, err := strconv.Atoi(a)
+		if err != nil {
+			return nil, fmt.Errorf("%q is not a valid item number", a)
+		}
+		if !seen[n] {
+			seen[n] = true
+			nums = append(nums, n)
+		}
+	}
+	sort.Ints(nums)
+	return nums, nil
+}
